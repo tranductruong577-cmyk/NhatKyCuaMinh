@@ -36,7 +36,8 @@ Dữ liệu và tài khoản lưu trên Supabase. Web chạy được trên GitH
 - Lớp bảo vệ thật sự là **RLS** trong `supabase-setup.sql`: mỗi người chỉ đọc, sửa, xoá nhật ký của mình. Admin được xem toàn bộ và xoá, nhưng không sửa nội dung của người khác. Không bỏ RLS khi chỉnh sửa.
 - Bảng `admins` không có policy nào, nên không ai thêm admin được qua web. Chỉ thêm bằng SQL Editor.
 - Mọi nội dung người dùng nhập đều được escape (hàm `esc`) trước khi chèn vào trang. Giữ nguyên khi thêm tính năng mới.
-- Màn hình đăng ký có ô đồng ý rằng quản trị viên có thể xem nhật ký. Nên giữ để minh bạch với người dùng.
+- Quản trị viên xem được toàn bộ nhật ký. Màn hình đăng ký hiện không còn dòng thông báo điều này, nên hãy cân nhắc nói rõ với người dùng ở nơi khác.
+- Mục "Xuất nhật ký" tạo file Word (.docx) ngay trong trình duyệt, và PDF qua hộp thoại in ("Lưu thành PDF"). Không cần thư viện hay máy chủ ngoài.
 
 ## Giới hạn hiện tại và ý tưởng làm tiếp
 

@@ -117,8 +117,24 @@ select.in{-webkit-appearance:menulist;appearance:auto}
 .a-sub{text-align:center;color:var(--mut);margin:0 0 16px}
 .tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
 .tabs .fm{padding:10px;font-size:15px}
-.ok{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);line-height:1.4}
-.ok input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--pink)}
+.pw{position:relative;min-width:0}
+.pw .in{padding-right:54px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:none;font-size:19px;line-height:1;padding:0}
+.exn{margin:0;color:var(--mut);font-size:14px}
+#printArea{display:none}
+@media print{
+  body{background:#fff!important;color:#000!important;font:14px/1.6 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;padding:0}
+  #printArea h1{font-size:26px;margin:0 0 4px}
+  #printArea .pm{margin:0 0 22px;color:#555;font-size:13px}
+  #printArea article{margin:0 0 20px;padding-top:12px;border-top:1px solid #bbb}
+  #printArea h2{font-size:18px;margin:0 0 2px;break-after:avoid}
+  #printArea .pd{margin:0 0 8px;color:#555;font-size:13px;break-after:avoid}
+  #printArea .pt{white-space:pre-wrap;overflow-wrap:anywhere}
+  #printArea .pg{margin:8px 0 0;color:#555;font-size:13px}
+  @page{margin:16mm}
+}
 .err{min-height:20px;color:#D61F5C;font-size:14px;font-weight:800}
 .adm{padding-top:0}
 .adm .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px}
@@ -167,6 +183,19 @@ select.in{-webkit-appearance:menulist;appearance:auto}
         <div class="cal-h"><button id="prev" aria-label="Tháng trước">‹</button><strong id="calT"></strong><button id="next" aria-label="Tháng sau">›</button></div>
         <div class="cal" id="cal"></div>
       </section>
+      <section class="card" id="exCard">
+        <h3 class="t">Xuất nhật ký</h3>
+        <div class="f">
+          <select class="in" id="exScope" aria-label="Phạm vi xuất">
+            <option value="all">Tất cả nhật ký</option>
+            <option value="month">Tháng đang xem trên lịch</option>
+            <option value="range">Chọn khoảng ngày</option>
+          </select>
+          <div class="row" id="exRange" hidden><input class="in" type="date" id="exFrom" aria-label="Từ ngày"><input class="in" type="date" id="exTo" aria-label="Đến ngày"></div>
+          <p class="exn" id="exInfo"></p>
+          <div class="btns"><button class="btn p" id="exPdf" type="button">📄 Xuất PDF</button><button class="btn s" id="exDoc" type="button">📝 Xuất Word</button></div>
+        </div>
+      </section>
       <section class="card tools"><details>
         <summary>Sao lưu và khôi phục</summary>
         <div class="f">
@@ -191,15 +220,15 @@ select.in{-webkit-appearance:menulist;appearance:auto}
     <div class="tabs" role="group" aria-label="Đăng nhập hoặc đăng ký"><button class="fm all" id="tIn" aria-pressed="true">Đăng nhập</button><button class="fm all" id="tUp" aria-pressed="false">Tạo tài khoản</button></div>
     <div class="f">
       <input class="in" id="aU" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
-      <input class="in" id="aP" type="password" maxlength="72" autocomplete="current-password" placeholder="Mật khẩu (từ 8 ký tự)" aria-label="Mật khẩu">
-      <input class="in" id="aP2" type="password" maxlength="72" autocomplete="new-password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu" hidden>
-      <label class="ok" id="aOkRow" hidden><input type="checkbox" id="aOk"><span>Mình hiểu rằng quản trị viên của hệ thống có thể xem và quản lý nhật ký đã lưu.</span></label>
+      <div class="pw"><input class="in" id="aP" type="password" maxlength="72" autocomplete="current-password" placeholder="Mật khẩu (từ 8 ký tự)" aria-label="Mật khẩu"><button type="button" class="eye" data-for="aP" aria-label="Hiện mật khẩu" aria-pressed="false">👁️</button></div>
+      <div class="pw" hidden><input class="in" id="aP2" type="password" maxlength="72" autocomplete="new-password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu"><button type="button" class="eye" data-for="aP2" aria-label="Hiện mật khẩu" aria-pressed="false">👁️</button></div>
       <div class="err" id="aErr" role="alert"></div>
       <button class="btn p" id="aGo" style="width:100%">Đăng nhập</button>
     </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="printArea" aria-hidden="true"></div>
 
 <script>
 /* ===== CẤU HÌNH KẾT NỐI: điền 2 dòng này sau khi tạo dự án Supabase =====
@@ -257,7 +286,7 @@ function renderFeed(){
   $("#feed").innerHTML=list.map(e=>{const m=M(e.mood);
     return `<article class="entry" style="--m:var(${m.c})" data-id="${e.id}"><div class="eh"><span class="em" title="${m.n}">${m.e}</span><div><h4>${esc(e.title||"Một ngày không tên")}</h4><time>${fmt(e.date)}</time></div></div><p class="et">${esc(e.text)}</p>${e.tags.length?`<div class="tags">${e.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}</div>`:""}<div class="ea"><button data-a="edit">Sửa</button><button data-a="del">Xoá</button></div></article>`}).join("");
 }
-function renderAll(){renderMoods();renderStats();renderCal();renderFeed()}
+function renderAll(){renderMoods();renderStats();renderCal();renderFeed();exInfo()}
 
 function resetForm(){editing=null;mood="happy";$("#fDate").value=iso(new Date());$("#fTitle").value="";$("#fText").value="";$("#fTags").value="";$("#wc").textContent="0 từ";$("#saveBtn").textContent="Lưu nhật ký";$("#cancelBtn").hidden=true;$("#cTitle").textContent="Hôm nay của bạn thế nào?";renderMoods()}
 
@@ -291,8 +320,78 @@ $("#feed").addEventListener("click",ev=>{
 $("#q").addEventListener("input",e=>{F.q=e.target.value;renderFeed()});
 $("#filters").addEventListener("click",e=>{const b=e.target.closest(".fm");if(!b)return;F.mood=b.dataset.f;renderMoods();renderFeed()});
 $("#cal").addEventListener("click",e=>{const b=e.target.closest(".d.has");if(!b)return;F.day=F.day===b.dataset.day?"":b.dataset.day;renderCal();renderFeed();if(F.day)toast("Đang xem "+fmt(F.day))});
-$("#prev").onclick=()=>{view.setMonth(view.getMonth()-1);renderCal()};
-$("#next").onclick=()=>{view.setMonth(view.getMonth()+1);renderCal()};
+$("#prev").onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();exInfo()};
+$("#next").onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();exInfo()};
+
+/* ---------- Xuất nhật ký ra PDF hoặc Word ---------- */
+function exList(){
+  const s=$("#exScope").value;let a=entries.slice();
+  if(s==="month"){const k=view.getFullYear()+"-"+String(view.getMonth()+1).padStart(2,"0");a=a.filter(e=>e.date.startsWith(k))}
+  else if(s==="range"){const f=$("#exFrom").value,t=$("#exTo").value;a=a.filter(e=>(!f||e.date>=f)&&(!t||e.date<=t))}
+  return a.sort((x,y)=>x.date.localeCompare(y.date)||x.ts-y.ts);
+}
+function exLabel(){
+  const s=$("#exScope").value;
+  if(s==="month")return "Tháng "+(view.getMonth()+1)+"/"+view.getFullYear();
+  if(s==="range"){const f=$("#exFrom").value,t=$("#exTo").value;return (f?"từ "+fmt(f):"từ đầu")+(t?" đến "+fmt(t):" đến nay")}
+  return "Toàn bộ nhật ký";
+}
+function exInfo(){const n=exList().length;$("#exInfo").textContent=n?n+" trang sẽ được xuất.":"Chưa có trang nào trong phạm vi này."}
+$("#exScope").onchange=()=>{$("#exRange").hidden=$("#exScope").value!=="range";exInfo()};
+$("#exFrom").onchange=$("#exTo").onchange=exInfo;
+function exMeta(a){return (UN?"Của "+UN+" · ":"")+exLabel()+" · "+a.length+" trang · Xuất ngày "+fmt(iso(new Date()))}
+$("#exPdf").onclick=()=>{
+  const a=exList();if(!a.length)return toast("Chưa có trang nhật ký nào trong phạm vi này");
+  const p=$("#printArea");
+  p.innerHTML=`<h1>Nhật ký mình</h1><p class="pm">${esc(exMeta(a))}</p>`+a.map(e=>{const m=M(e.mood);
+    return `<article><h2>${esc(e.title||"Một ngày không tên")}</h2><p class="pd">${esc(fmt(e.date))} · ${m.e} ${m.n}</p><div class="pt">${esc(e.text)}</div>${e.tags.length?`<p class="pg">${e.tags.map(t=>"#"+esc(t)).join("  ")}</p>`:""}</article>`}).join("");
+  const old=document.title;document.title="Nhat-ky-"+iso(new Date());
+  const done=()=>{p.innerHTML="";document.title=old;window.removeEventListener("afterprint",done)};
+  window.addEventListener("afterprint",done);
+  toast("Trong hộp thoại in, hãy chọn “Lưu thành PDF”");
+  setTimeout(()=>window.print(),400);
+};
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  for(const [name,str] of files){
+    const nb=enc.encode(name),db=enc.encode(str),crc=CRC(db);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...nb]);
+    parts.push(lh,db);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...nb]));
+    off+=lh.length+db.length;
+  }
+  const cs=cen.reduce((s,c)=>s+c.length,0);
+  return new Blob([...parts,...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0])],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+function docxBlob(a){
+  const X=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const run=(t,o={})=>`<w:r><w:rPr>${o.b?"<w:b/>":""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${o.sz}"/>`:""}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+  const para=(r,o={})=>`<w:p><w:pPr>${o.keep?"<w:keepNext/>":""}<w:spacing w:before="${o.bf||0}" w:after="${o.af===undefined?100:o.af}"/></w:pPr>${r}</w:p>`;
+  let b=para(run("Nhật ký mình",{b:1,sz:52}),{af:40})+para(run(exMeta(a),{c:"666666",sz:20}),{af:360});
+  a.forEach(e=>{const m=M(e.mood);
+    b+=para(run(e.title||"Một ngày không tên",{b:1,sz:32}),{keep:1,bf:240,af:20})+para(run(fmt(e.date)+" · "+m.e+" "+m.n,{c:"666666",sz:20}),{keep:1,af:120});
+    e.text.split(/\r?\n/).forEach(l=>{b+=para(l?run(l):"",{af:60})});
+    if(e.tags.length)b+=para(run(e.tags.map(t=>"#"+t).join("  "),{c:"666666",sz:20}),{bf:60,af:120});
+  });
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    ["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ["word/_rels/document.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ["word/styles.xml",H+`<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="vi-VN"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`],
+    ["word/document.xml",H+`<w:document ${W}><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1304" w:bottom="1440" w:left="1304" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`]
+  ]);
+}
+$("#exDoc").onclick=()=>{
+  const a=exList();if(!a.length)return toast("Chưa có trang nhật ký nào trong phạm vi này");
+  try{
+    const url=URL.createObjectURL(docxBlob(a)),l=document.createElement("a");
+    l.href=url;l.download="Nhat-ky-"+iso(new Date())+".docx";document.body.appendChild(l);l.click();l.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Đã tạo file Word");
+  }catch(e){fail(e)}
+};
 $("#bkMake").onclick=()=>{const t=$("#bk");t.value=JSON.stringify(entries);t.focus();t.select();toast("Chép đoạn mã này và cất đi nhé")};
 $("#bkLoad").onclick=()=>{
   try{const a=JSON.parse($("#bk").value);if(!Array.isArray(a))throw 0;
@@ -310,7 +409,7 @@ $("#themeBtn").onclick=()=>{const n=document.documentElement.getAttribute("data-
 
 /* ---------- Lớp dữ liệu: Supabase (có đăng nhập) hoặc xem thử trên trình duyệt ---------- */
 const rowToE=r=>({id:r.id,ts:Date.parse(r.created_at)||Date.now(),date:r.entry_date,mood:M(r.mood).k,title:r.title||"",text:r.body,tags:r.tags||[]});
-let sb=null,me=null,mode="in",AD={users:[],entries:[],u:"",q:""};
+let sb=null,me=null,UN="",mode="in",AD={users:[],entries:[],u:"",q:""};
 const DB=cloud?{
   async list(){const {data,error}=await sb.from("entries").select("*").eq("user_id",me.id).order("entry_date",{ascending:false});if(error)throw error;return data.map(rowToE)},
   async add(d){const {data,error}=await sb.from("entries").insert({entry_date:d.date,mood:d.mood,title:d.title,body:d.text,tags:d.tags}).select().single();if(error)throw error;return rowToE(data)},
@@ -327,13 +426,15 @@ function viMsg(e){const m=String(e&&e.message||e);
   return /already|registered/i.test(m)?"Tên đăng nhập này đã có người dùng, hãy chọn tên khác":/invalid login/i.test(m)?"Sai tên đăng nhập hoặc mật khẩu":/noconfirm/.test(m)?"Máy chủ đang bật xác nhận email. Hãy tắt “Confirm email” trong Supabase":/rate|too many|limit/i.test(m)?"Bạn thử quá nhiều lần, hãy đợi một lúc rồi thử lại":"Có lỗi xảy ra, hãy kiểm tra mạng rồi thử lại"}
 
 /* ---------- Đăng nhập, đăng ký ---------- */
-function showAuth(on){$("#auth").hidden=!on;$("#aCard").hidden=false;if(on){$("#aP").value="";$("#aP2").value=""}}
-function setMode(m){mode=m;const up=m==="up";$("#tIn").setAttribute("aria-pressed",String(!up));$("#tUp").setAttribute("aria-pressed",String(up));$("#aP2").hidden=!up;$("#aOkRow").hidden=!up;$("#aGo").textContent=up?"Tạo tài khoản":"Đăng nhập";$("#aP").autocomplete=up?"new-password":"current-password";$("#aErr").textContent=""}
+function hidePw(){document.querySelectorAll(".eye").forEach(b=>{$("#"+b.dataset.for).type="password";b.textContent="👁️";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Hiện mật khẩu")})}
+document.querySelectorAll(".eye").forEach(b=>b.onclick=()=>{const i=$("#"+b.dataset.for),show=i.type==="password";i.type=show?"text":"password";b.textContent=show?"🙈":"👁️";b.setAttribute("aria-pressed",String(show));b.setAttribute("aria-label",show?"Ẩn mật khẩu":"Hiện mật khẩu")});
+function showAuth(on){$("#auth").hidden=!on;$("#aCard").hidden=false;if(on){$("#aP").value="";$("#aP2").value="";hidePw()}}
+function setMode(m){mode=m;const up=m==="up";$("#tIn").setAttribute("aria-pressed",String(!up));$("#tUp").setAttribute("aria-pressed",String(up));$("#aP2").parentElement.hidden=!up;hidePw();$("#aGo").textContent=up?"Tạo tài khoản":"Đăng nhập";$("#aP").autocomplete=up?"new-password":"current-password";$("#aErr").textContent=""}
 async function doAuth(){
   const u=$("#aU").value.trim(),p=$("#aP").value,err=m=>{$("#aErr").textContent=m};err("");
   if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return err("Tên đăng nhập gồm 3 đến 20 ký tự: chữ không dấu, số hoặc dấu gạch dưới");
   if(p.length<8)return err("Mật khẩu cần có ít nhất 8 ký tự");
-  if(mode==="up"){if(p!==$("#aP2").value)return err("Hai mật khẩu chưa giống nhau");if(!$("#aOk").checked)return err("Hãy tích vào ô đồng ý ở phía trên nhé")}
+  if(mode==="up"){if(p!==$("#aP2").value)return err("Hai mật khẩu chưa giống nhau")}
   $("#aGo").disabled=true;
   try{
     const r=mode==="up"?await sb.auth.signUp({email:mail(u),password:p,options:{data:{username:u}}}):await sb.auth.signInWithPassword({email:mail(u),password:p});
@@ -343,7 +444,7 @@ async function doAuth(){
   }catch(e){err(viMsg(e))}finally{$("#aGo").disabled=false}
 }
 async function enter(user){
-  me=user;const un=(user.user_metadata&&user.user_metadata.username)||(user.email||"").split("@")[0];
+  me=user;const un=(user.user_metadata&&user.user_metadata.username)||(user.email||"").split("@")[0];UN=un;
   try{await load()}catch(e){fail(e)}
   F={q:"",mood:"",day:""};$("#q").value="";resetForm();showAdmin(false);
   $("#greet").textContent=greet()+", "+un+"! 👋";$("#outBtn").hidden=false;
