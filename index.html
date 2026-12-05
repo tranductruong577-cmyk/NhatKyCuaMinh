@@ -153,6 +153,9 @@ select.in{-webkit-appearance:menulist;appearance:auto}
   .pg span{padding:1px 10px;background:#F6F2FF;border:1.5px solid #2A2150;border-radius:999px;font-size:9pt;font-weight:800;line-height:1.5}
   .pft{margin:26px 0 0;text-align:center;color:#6B6490;font-size:9pt}
 }
+.cr{margin:30px auto 0;text-align:center;font-size:13px;font-weight:700;color:var(--mut);line-height:1.5}
+.cr a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.a-card .cr{margin-top:18px}
 .err{min-height:20px;color:#D61F5C;font-size:14px;font-weight:800}
 .adm{padding-top:0}
 .adm .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px}
@@ -224,12 +227,14 @@ select.in{-webkit-appearance:menulist;appearance:auto}
       </details></section>
     </aside>
   </div>
+  <footer class="cr">Design by Trần Đức Trường · Sđt <a href="tel:0869351972">0869 351 972</a></footer>
 </div>
 <div class="app adm" id="adminView" hidden>
   <div class="hello"><h2>Bảng quản trị 🛡️</h2><p>Xem và quản lý nhật ký của toàn bộ người dùng.</p></div>
   <div class="stats" id="adStats"></div>
   <div class="filters"><select class="in" id="adUser" aria-label="Lọc theo người dùng"></select><input class="in" id="adQ" type="search" placeholder="🔍 Tìm trong nhật ký" aria-label="Tìm kiếm"></div>
   <div class="feed" id="adFeed"></div>
+  <footer class="cr">Design by Trần Đức Trường · Sđt <a href="tel:0869351972">0869 351 972</a></footer>
 </div>
 <div class="auth" id="auth" hidden>
   <div class="card a-card" id="aCard">
@@ -243,6 +248,7 @@ select.in{-webkit-appearance:menulist;appearance:auto}
       <div class="err" id="aErr" role="alert"></div>
       <button class="btn p" id="aGo" style="width:100%">Đăng nhập</button>
     </div>
+    <footer class="cr">Design by Trần Đức Trường · Sđt <a href="tel:0869351972">0869 351 972</a></footer>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
